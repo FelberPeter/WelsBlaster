@@ -2,6 +2,10 @@
 
 Ein kleines Browser-Spiel in einer einzigen statischen HTML-Datei. Ziele mit der Kanone, lade rechtzeitig nach und lass keinen Wels entkommen.
 
+## Online spielen
+
+https://felberpeter.github.io/WelsBlaster/
+
 ## Spielen
 
 Öffne `index.html` direkt im Browser oder starte lokal einen einfachen Webserver:
