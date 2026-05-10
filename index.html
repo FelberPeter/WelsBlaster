@@ -1,0 +1,1016 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Wels Blaster ist ein kleines Canvas-Spiel für Browser. Ziele genau und lass keinen Wels entkommen.">
+  <meta name="theme-color" content="#061826">
+  <link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="%23061826"/><path d="M8 37c10-14 28-18 45-10-6 16-25 22-45 10z" fill="%2306d6a0"/><path d="M13 37 4 27v20z" fill="%23118ab2"/><circle cx="43" cy="28" r="4" fill="white"/><circle cx="44" cy="28" r="2" fill="%2304111d"/><path d="M49 36c5 2 8 5 9 10M48 32c6-1 10-4 12-8" stroke="%23ffd166" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'>
+  <title>Wels Blaster</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #061826;
+      --surface: rgba(9, 31, 48, 0.76);
+      --surface-strong: rgba(4, 18, 28, 0.9);
+      --text: #f4fbff;
+      --muted: #b7d7e5;
+      --line: rgba(255, 255, 255, 0.16);
+      --accent: #ffd166;
+      --danger: #ef476f;
+      --good: #06d6a0;
+      --shadow: rgba(0, 0, 0, 0.4);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+    }
+
+    body {
+      margin: 0;
+      overflow-x: hidden;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 78% 14%, rgba(255, 209, 102, 0.16), transparent 24rem),
+        linear-gradient(140deg, #04111d 0%, #08243a 42%, #0b3d57 100%);
+    }
+
+    button {
+      min-width: 44px;
+      min-height: 44px;
+      border: 0;
+      border-radius: 8px;
+      color: #071824;
+      background: var(--accent);
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 150ms ease, filter 150ms ease, background 150ms ease;
+    }
+
+    button:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    .shell {
+      width: min(1180px, calc(100vw - 28px));
+      min-height: 100svh;
+      margin: 0 auto;
+      padding: 22px 0;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      gap: 14px;
+    }
+
+    .masthead {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .brand {
+      display: grid;
+      gap: 5px;
+      animation: riseIn 500ms ease both;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2.35rem, 6vw, 5.2rem);
+      line-height: 0.92;
+      letter-spacing: 0;
+      text-transform: uppercase;
+    }
+
+    .statusbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .metric {
+      min-width: 8.4rem;
+      padding: 8px 11px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      text-align: center;
+      backdrop-filter: blur(16px);
+    }
+
+    .stage {
+      position: relative;
+      min-height: 0;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #061826;
+      box-shadow: 0 18px 50px var(--shadow);
+      animation: fadeIn 700ms ease 80ms both;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-height: min(64svh, 650px);
+      background: #071e30;
+      touch-action: none;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 28px;
+      background: linear-gradient(90deg, rgba(4, 17, 29, 0.86), rgba(4, 17, 29, 0.3));
+      pointer-events: none;
+      transition: opacity 180ms ease;
+    }
+
+    .overlay[hidden] {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .panel {
+      width: min(520px, 100%);
+      justify-self: start;
+      display: grid;
+      gap: 15px;
+      animation: riseIn 500ms ease both;
+    }
+
+    .panel h2 {
+      margin: 0;
+      font-size: clamp(1.8rem, 4vw, 3.4rem);
+      line-height: 1;
+      letter-spacing: 0;
+    }
+
+    .panel p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1rem;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .actions .secondary {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid var(--line);
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .help {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    .touch-controls {
+      display: none;
+      grid-template-columns: repeat(4, 52px);
+      gap: 8px;
+      justify-content: end;
+    }
+
+    .touch-controls button {
+      color: var(--text);
+      background: var(--surface-strong);
+      border: 1px solid var(--line);
+    }
+
+    .log {
+      min-height: 1.3rem;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    @media (max-width: 760px) {
+      .shell {
+        width: min(100vw - 18px, 680px);
+        padding: 10px 0;
+        gap: 10px;
+      }
+
+      .masthead,
+      .controls {
+        align-items: start;
+        grid-template-columns: 1fr;
+      }
+
+      .masthead {
+        display: grid;
+      }
+
+      .statusbar {
+        justify-content: start;
+      }
+
+      .metric {
+        min-width: 7.4rem;
+      }
+
+      canvas {
+        min-height: 58svh;
+      }
+
+      .overlay {
+        padding: 20px;
+      }
+
+      .touch-controls {
+        display: grid;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 1ms !important;
+        transition-duration: 1ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    @keyframes riseIn {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="masthead">
+      <div class="brand">
+        <h1>Wels Blaster</h1>
+      </div>
+      <div class="statusbar" aria-live="polite">
+        <div class="metric" id="score">Punkte 0</div>
+        <div class="metric" id="hits">Welse 0</div>
+        <div class="metric" id="accuracy">Treffer 0%</div>
+      </div>
+    </header>
+
+    <section class="stage" aria-label="Spielfeld">
+      <canvas id="game" width="1280" height="720"></canvas>
+      <div class="overlay" id="startOverlay">
+        <div class="panel">
+          <h2>Halte die Linie.</h2>
+          <p>Jeder Wels, der entkommt, kostet ein Herz. Serien bringen Bonuspunkte.</p>
+          <div class="actions">
+            <button id="startButton" type="button">Start</button>
+            <button class="secondary" id="muteButton" type="button" aria-pressed="false">Ton aus</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="controls">
+      <div>
+        <p class="help">←/→ oder A/D zielen · Leertaste schießt · R lädt nach · P pausiert</p>
+        <div class="log" id="log" aria-live="polite">Bereit zum Ablegen.</div>
+      </div>
+      <div class="touch-controls" aria-label="Touch-Steuerung">
+        <button data-hold="left" type="button" aria-label="Nach links zielen">←</button>
+        <button data-hold="right" type="button" aria-label="Nach rechts zielen">→</button>
+        <button data-hold="fire" type="button" aria-label="Feuern">●</button>
+        <button data-tap="reload" type="button" aria-label="Nachladen">R</button>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    const canvas = document.querySelector("#game");
+    const ctx = canvas.getContext("2d");
+    const stage = document.querySelector(".stage");
+    const startOverlay = document.querySelector("#startOverlay");
+    const startButton = document.querySelector("#startButton");
+    const muteButton = document.querySelector("#muteButton");
+    const scoreEl = document.querySelector("#score");
+    const accuracyEl = document.querySelector("#accuracy");
+    const hitsEl = document.querySelector("#hits");
+    const logEl = document.querySelector("#log");
+
+    const MAX_AMMO = 7;
+    const MAX_LIVES = 10;
+    const SHOT_COOLDOWN = 190;
+    const RELOAD_TIME = 720;
+    const TAU = Math.PI * 2;
+
+    const controls = {
+      left: false,
+      right: false,
+      fire: false
+    };
+
+    const state = {
+      running: false,
+      paused: false,
+      muted: false,
+      score: 0,
+      wave: 1,
+      shotsFired: 0,
+      hits: 0,
+      escaped: 0,
+      streak: 0,
+      bestStreak: 0,
+      ammo: MAX_AMMO,
+      reloading: false,
+      reloadTimer: 0,
+      time: 0,
+      lastShot: -SHOT_COOLDOWN,
+      lastSpawn: 0,
+      waterOffset: 0,
+      angle: -Math.PI / 2,
+      shots: [],
+      fishes: [],
+      particles: [],
+      floaters: [],
+      shake: 0,
+      messages: [
+        "Treffer. Einer weniger auf der Flucht.",
+        "Sauber erwischt.",
+        "Der Wels taucht ab.",
+        "Guter Schuss.",
+        "Die Serie läuft.",
+        "Das Wasser ist wieder frei."
+      ]
+    };
+
+    let width = canvas.width;
+    let height = canvas.height;
+    let audioContext;
+
+    function resizeCanvas() {
+      const rect = stage.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = Math.max(640, Math.floor(rect.width * dpr));
+      height = Math.max(360, Math.floor(rect.height * dpr));
+      canvas.width = width;
+      canvas.height = height;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+    }
+
+    function resetGame() {
+      state.score = 0;
+      state.wave = 1;
+      state.shotsFired = 0;
+      state.hits = 0;
+      state.escaped = 0;
+      state.streak = 0;
+      state.bestStreak = 0;
+      state.ammo = MAX_AMMO;
+      state.reloading = false;
+      state.reloadTimer = 0;
+      state.time = 0;
+      state.lastShot = -SHOT_COOLDOWN;
+      state.lastSpawn = 0;
+      state.waterOffset = 0;
+      state.angle = -Math.PI / 2;
+      state.shots = [];
+      state.fishes = [];
+      state.particles = [];
+      state.floaters = [];
+      state.shake = 0;
+      updateHud();
+      setLog("Zielen, schießen, nachladen. Lass keinen Wels durch.");
+    }
+
+    function startGame() {
+      resetGame();
+      state.running = true;
+      state.paused = false;
+      startOverlay.hidden = true;
+      canvas.focus();
+    }
+
+    function togglePause() {
+      if (!state.running) return;
+      state.paused = !state.paused;
+      startOverlay.hidden = !state.paused;
+      startOverlay.querySelector("h2").textContent = state.paused ? "Pause." : "Halte die Linie.";
+      startOverlay.querySelector("p").textContent = state.paused
+        ? "Drücke Start oder P, um weiterzuspielen."
+        : "Jeder Wels, der entkommt, kostet ein Herz. Serien bringen Bonuspunkte.";
+      startButton.textContent = state.paused ? "Fortsetzen" : "Start";
+      setLog(state.paused ? "Spiel pausiert." : "Weiter geht's.");
+    }
+
+    function endGame() {
+      state.running = false;
+      state.paused = false;
+      startOverlay.hidden = false;
+      startOverlay.querySelector("h2").textContent = "Zu viele entkommen.";
+      startOverlay.querySelector("p").textContent =
+        `Punkte ${state.score} · Treffer ${formatAccuracy()} · Welse ${state.hits} · Entkommen ${state.escaped} · Beste Serie ${state.bestStreak}`;
+      startButton.textContent = "Neu starten";
+      setLog("Alle Herzen weg. Nächste Runde, weniger entkommen lassen.");
+    }
+
+    function update(dt) {
+      if (!state.running || state.paused) return;
+
+      state.time += dt;
+      state.waterOffset += dt * 0.014;
+      state.wave = Math.floor(state.time / 16000) + 1;
+
+      const turnSpeed = 0.0034 * dt;
+      if (controls.left) state.angle -= turnSpeed;
+      if (controls.right) state.angle += turnSpeed;
+      state.angle = clamp(state.angle, -Math.PI * 0.88, -Math.PI * 0.12);
+
+      if (state.reloading) {
+        state.reloadTimer -= dt;
+        if (state.reloadTimer <= 0) {
+          state.ammo = MAX_AMMO;
+          state.reloading = false;
+          setLog("Nachgeladen.");
+        }
+      }
+
+      if (controls.fire) shoot();
+
+      const spawnDelay = clamp(1450 - state.wave * 85, 620, 1450);
+      if (state.time - state.lastSpawn > spawnDelay) {
+        spawnFish();
+        state.lastSpawn = state.time;
+      }
+
+      state.shots = state.shots.filter((shot) => {
+        shot.x += shot.vx * dt;
+        shot.y += shot.vy * dt;
+        shot.life += dt;
+        return !shot.hit && shot.x > -30 && shot.x < width + 30 && shot.y > -30 && shot.y < height + 30 && shot.life < 2200;
+      });
+
+      state.fishes.forEach((fish) => {
+        fish.t += dt;
+        fish.x += fish.vx * dt;
+        fish.y += Math.sin(fish.t * 0.004 + fish.wave) * fish.float;
+      });
+      state.fishes = state.fishes.filter((fish) => {
+        const escaped = fish.x <= -140 || fish.x >= width + 140;
+        if (escaped) markEscaped(fish);
+        return !escaped;
+      });
+
+      checkCollisions();
+
+      state.particles = state.particles.filter((particle) => {
+        particle.x += particle.vx * dt;
+        particle.y += particle.vy * dt;
+        particle.vy -= 0.0004 * dt;
+        particle.life -= dt;
+        return particle.life > 0;
+      });
+      state.floaters = state.floaters.filter((floater) => {
+        floater.y -= dt * 0.035;
+        floater.life -= dt;
+        return floater.life > 0;
+      });
+      state.shake = Math.max(0, state.shake - dt);
+
+      updateHud();
+    }
+
+    function shoot() {
+      if (!state.running || state.paused) return;
+      if (state.reloading || state.ammo <= 0 || state.time - state.lastShot < SHOT_COOLDOWN) {
+        if (state.ammo <= 0 && !state.reloading) reload();
+        return;
+      }
+
+      const speed = width * 0.00105;
+      state.shots.push({
+        x: width / 2,
+        y: height - height * 0.105,
+        vx: Math.cos(state.angle) * speed,
+        vy: Math.sin(state.angle) * speed,
+        life: 0
+      });
+      state.ammo -= 1;
+      state.shotsFired += 1;
+      state.lastShot = state.time;
+      blip(420, 0.04);
+    }
+
+    function reload() {
+      if (!state.running || state.paused) return;
+      if (state.reloading || state.ammo === MAX_AMMO) return;
+      state.reloading = true;
+      state.reloadTimer = RELOAD_TIME;
+      setLog("Lade nach...");
+      blip(180, 0.07);
+    }
+
+    function spawnFish() {
+      const fromLeft = Math.random() < 0.5;
+      const scale = clamp(width / 1280, 0.72, 1.2);
+      const speed = (0.085 + Math.random() * 0.055 + state.wave * 0.006) * width / 1280;
+      state.fishes.push({
+        x: fromLeft ? -90 * scale : width + 90 * scale,
+        y: height * (0.2 + Math.random() * 0.44),
+        vx: fromLeft ? speed : -speed,
+        wave: Math.random() * TAU,
+        radius: 34 * scale,
+        float: 0.34 + Math.random() * 0.3,
+        value: 5 + Math.min(10, state.wave),
+        t: 0,
+        hit: false
+      });
+    }
+
+    function checkCollisions() {
+      for (const shot of state.shots) {
+        if (shot.hit) continue;
+        for (const fish of state.fishes) {
+          if (fish.hit) continue;
+          const dx = shot.x - fish.x;
+          const dy = shot.y - fish.y;
+          if (Math.hypot(dx, dy) < fish.radius + 9) {
+            fish.hit = true;
+            shot.hit = true;
+            shot.life = 3000;
+            state.hits += 1;
+            state.streak += 1;
+            state.bestStreak = Math.max(state.bestStreak, state.streak);
+            const streakBonus = Math.min(15, Math.max(0, state.streak - 1) * 2);
+            const points = fish.value + streakBonus;
+            state.score += points;
+            burst(fish.x, fish.y, fish.radius);
+            addFloater(fish.x, fish.y - fish.radius, `+${points}`);
+            setLog(randomItem(state.messages));
+            blip(740, 0.06);
+            break;
+          }
+        }
+      }
+      state.fishes = state.fishes.filter((fish) => !fish.hit);
+    }
+
+    function markEscaped(fish) {
+      state.escaped += 1;
+      state.streak = 0;
+      state.shake = 260;
+      addFloater(clamp(fish.x, 60, width - 60), fish.y, "-♥");
+      setLog("Wels entkommen. Ein Herz weniger.");
+      blip(115, 0.11);
+      if (state.escaped >= MAX_LIVES) endGame();
+    }
+
+    function addFloater(x, y, text) {
+      state.floaters.push({
+        x,
+        y,
+        text,
+        life: 850
+      });
+    }
+
+    function burst(x, y, radius) {
+      for (let i = 0; i < 18; i += 1) {
+        const angle = Math.random() * TAU;
+        const speed = 0.035 + Math.random() * 0.08;
+        state.particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          size: Math.max(3, radius * (0.07 + Math.random() * 0.08)),
+          life: 520 + Math.random() * 420,
+          color: Math.random() > 0.5 ? "#06d6a0" : "#ffd166"
+        });
+      }
+    }
+
+    function draw() {
+      ctx.save();
+      if (state.shake > 0) {
+        const amount = state.shake / 75;
+        ctx.translate((Math.random() - 0.5) * amount, (Math.random() - 0.5) * amount);
+      }
+      drawBackground();
+      drawWaves();
+      drawFish();
+      drawShots();
+      drawParticles();
+      drawFloaters();
+      drawBoat();
+      drawReticle();
+      drawCanvasHud();
+      ctx.restore();
+    }
+
+    function drawBackground() {
+      const sky = ctx.createLinearGradient(0, 0, 0, height);
+      sky.addColorStop(0, "#0a2a43");
+      sky.addColorStop(0.45, "#0b5b7d");
+      sky.addColorStop(1, "#052033");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.save();
+      ctx.globalAlpha = 0.16;
+      const light = ctx.createLinearGradient(width * 0.64, 0, width * 0.48, height * 0.62);
+      light.addColorStop(0, "rgba(255, 255, 255, 0.22)");
+      light.addColorStop(1, "rgba(255, 255, 255, 0)");
+      ctx.fillStyle = light;
+      ctx.beginPath();
+      ctx.moveTo(width * 0.58, 0);
+      ctx.lineTo(width * 0.72, 0);
+      ctx.lineTo(width * 0.54, height * 0.72);
+      ctx.lineTo(width * 0.42, height * 0.72);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+      for (let i = 0; i < 28; i += 1) {
+        const x = (i * 137 + state.time * 0.008) % width;
+        const y = (i * 53) % (height * 0.55);
+        ctx.beginPath();
+        ctx.arc(x, y, 1.2 + (i % 3), 0, TAU);
+        ctx.fill();
+      }
+    }
+
+    function drawWaves() {
+      ctx.save();
+      for (let i = 0; i < 18; i += 1) {
+        const y = height * (0.08 + i * 0.05);
+        const alpha = 0.028 + (i % 3) * 0.006;
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+        ctx.beginPath();
+        ctx.ellipse(
+          (i * 173 + state.waterOffset * 18) % (width + 220) - 110,
+          y + Math.sin(state.waterOffset + i) * 8,
+          width * (0.035 + (i % 4) * 0.012),
+          2.2,
+          0,
+          0,
+          TAU
+        );
+        ctx.fill();
+      }
+
+      for (let i = 0; i < 8; i += 1) {
+        ctx.beginPath();
+        ctx.lineWidth = 1.4 + i * 0.22;
+        ctx.strokeStyle = `rgba(255, 255, 255, ${0.085 - i * 0.006})`;
+        for (let x = -20; x <= width + 20; x += 14) {
+          const y = height * (0.18 + i * 0.105) + Math.sin(x * 0.012 + state.waterOffset + i * 1.7) * (5 + i * 1.15);
+          if (x === -20) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawFish() {
+      state.fishes.forEach((fish) => {
+        const dir = Math.sign(fish.vx) || 1;
+        ctx.save();
+        ctx.translate(fish.x, fish.y);
+        ctx.scale(dir, 1);
+
+        const body = ctx.createLinearGradient(-fish.radius, 0, fish.radius, 0);
+        body.addColorStop(0, "#06d6a0");
+        body.addColorStop(1, "#38bdf8");
+        ctx.fillStyle = body;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, fish.radius * 1.35, fish.radius * 0.72, 0, 0, TAU);
+        ctx.fill();
+
+        ctx.fillStyle = "#118ab2";
+        ctx.beginPath();
+        ctx.moveTo(-fish.radius * 1.05, 0);
+        ctx.lineTo(-fish.radius * 1.75, -fish.radius * 0.48);
+        ctx.lineTo(-fish.radius * 1.75, fish.radius * 0.48);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = "#f8e7c8";
+        ctx.lineWidth = Math.max(2, fish.radius * 0.06);
+        ctx.beginPath();
+        ctx.moveTo(fish.radius * 1.05, 4);
+        ctx.quadraticCurveTo(fish.radius * 1.55, 18, fish.radius * 1.45, 33);
+        ctx.moveTo(fish.radius * 1.05, -1);
+        ctx.quadraticCurveTo(fish.radius * 1.55, -16, fish.radius * 1.45, -30);
+        ctx.stroke();
+
+        ctx.fillStyle = "#04111d";
+        ctx.beginPath();
+        ctx.arc(fish.radius * 0.96, 5, fish.radius * 0.19, 0.1 * Math.PI, 0.9 * Math.PI);
+        ctx.fill();
+
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.arc(fish.radius * 0.43, -fish.radius * 0.2, fish.radius * 0.16, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = "#04111d";
+        ctx.beginPath();
+        ctx.arc(fish.radius * 0.47, -fish.radius * 0.2, fish.radius * 0.07, 0, TAU);
+        ctx.fill();
+
+        ctx.fillStyle = "#ef476f";
+        ctx.beginPath();
+        ctx.moveTo(-fish.radius * 0.24, -fish.radius * 0.62);
+        ctx.lineTo(fish.radius * 0.58, -fish.radius * 0.74);
+        ctx.lineTo(fish.radius * 0.42, -fish.radius * 0.24);
+        ctx.lineTo(-fish.radius * 0.3, -fish.radius * 0.14);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.restore();
+      });
+    }
+
+    function drawShots() {
+      ctx.fillStyle = "#ffd166";
+      state.shots.forEach((shot) => {
+        ctx.beginPath();
+        ctx.arc(shot.x, shot.y, Math.max(5, width * 0.006), 0, TAU);
+        ctx.fill();
+      });
+    }
+
+    function drawParticles() {
+      state.particles.forEach((particle) => {
+        ctx.globalAlpha = clamp(particle.life / 600, 0, 1);
+        ctx.fillStyle = particle.color;
+        ctx.beginPath();
+        ctx.arc(particle.x, particle.y, particle.size, 0, TAU);
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+    }
+
+    function drawFloaters() {
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.font = `800 ${Math.max(16, width * 0.017)}px Inter, sans-serif`;
+      state.floaters.forEach((floater) => {
+        ctx.globalAlpha = clamp(floater.life / 500, 0, 1);
+        ctx.fillStyle = floater.text.includes("♥") ? "#ef476f" : "#ffd166";
+        ctx.fillText(floater.text, floater.x, floater.y);
+      });
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    }
+
+    function drawBoat() {
+      const baseX = width / 2;
+      const baseY = height - height * 0.07;
+
+      ctx.save();
+      ctx.translate(baseX, baseY);
+      ctx.rotate(state.angle + Math.PI / 2);
+      ctx.fillStyle = "#f4fbff";
+      ctx.fillRect(-width * 0.008, -height * 0.155, width * 0.016, height * 0.16);
+      ctx.fillStyle = "#ffd166";
+      ctx.beginPath();
+      ctx.moveTo(0, -height * 0.18);
+      ctx.lineTo(width * 0.025, -height * 0.11);
+      ctx.lineTo(-width * 0.025, -height * 0.11);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      ctx.fillStyle = "#9b5b2e";
+      ctx.beginPath();
+      ctx.roundRect(baseX - width * 0.09, baseY - 4, width * 0.18, height * 0.035, 8);
+      ctx.fill();
+      ctx.fillStyle = "#5c321c";
+      ctx.beginPath();
+      ctx.roundRect(baseX - width * 0.115, baseY + height * 0.024, width * 0.23, height * 0.035, 8);
+      ctx.fill();
+    }
+
+    function drawReticle() {
+      const x = width / 2 + Math.cos(state.angle) * width * 0.18;
+      const y = height - height * 0.105 + Math.sin(state.angle) * width * 0.18;
+      ctx.save();
+      ctx.strokeStyle = "rgba(255, 209, 102, 0.74)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, y, 13, 0, TAU);
+      ctx.moveTo(x - 21, y);
+      ctx.lineTo(x - 8, y);
+      ctx.moveTo(x + 8, y);
+      ctx.lineTo(x + 21, y);
+      ctx.moveTo(x, y - 21);
+      ctx.lineTo(x, y - 8);
+      ctx.moveTo(x, y + 8);
+      ctx.lineTo(x, y + 21);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawCanvasHud() {
+      if (!state.running || state.paused) return;
+      const meterWidth = Math.min(230, width * 0.26);
+      const x = 22;
+      const y = 22;
+      const fill = state.reloading ? 1 - state.reloadTimer / RELOAD_TIME : state.ammo / MAX_AMMO;
+      const ammoText = `${state.ammo}/${MAX_AMMO}`;
+
+      ctx.save();
+      ctx.fillStyle = "rgba(4, 17, 29, 0.54)";
+      ctx.beginPath();
+      ctx.roundRect(x, y, meterWidth, 50, 8);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+      ctx.fillRect(x + 14, y + 31, meterWidth - 72, 7);
+      ctx.fillStyle = state.reloading ? "#ef476f" : "#ffd166";
+      ctx.fillRect(x + 14, y + 31, (meterWidth - 72) * clamp(fill, 0, 1), 7);
+      ctx.fillStyle = "#f4fbff";
+      ctx.font = `${Math.max(14, width * 0.014)}px Inter, sans-serif`;
+      const status = state.streak > 1 ? `Serie ${state.streak}` : state.reloading ? "Lädt" : "Bereit";
+      ctx.fillText(status, x + 14, y + 22);
+      ctx.textAlign = "right";
+      ctx.fillStyle = state.reloading ? "#ef476f" : "#ffd166";
+      ctx.fillText(ammoText, x + meterWidth - 14, y + 35);
+      ctx.restore();
+
+      drawLives();
+
+      if (state.shake > 0) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(239, 71, 111, ${clamp(state.shake / 260, 0, 0.55)})`;
+        ctx.lineWidth = 12;
+        ctx.strokeRect(6, 6, width - 12, height - 12);
+        ctx.restore();
+      }
+    }
+
+    function drawLives() {
+      const remaining = Math.max(0, MAX_LIVES - state.escaped);
+      const heartSize = Math.max(18, Math.min(30, width * 0.023));
+      const gap = heartSize * 0.18;
+      const totalWidth = MAX_LIVES * heartSize + (MAX_LIVES - 1) * gap;
+      const startX = width - totalWidth - 22;
+      const y = 44;
+
+      ctx.save();
+      ctx.fillStyle = "rgba(4, 17, 29, 0.48)";
+      ctx.beginPath();
+      ctx.roundRect(startX - 12, y - heartSize - 10, totalWidth + 24, heartSize + 22, 8);
+      ctx.fill();
+      ctx.font = `${heartSize}px Inter, sans-serif`;
+      ctx.textBaseline = "middle";
+      for (let i = 0; i < MAX_LIVES; i += 1) {
+        ctx.fillStyle = i < remaining ? "#ef476f" : "rgba(244, 251, 255, 0.32)";
+        ctx.fillText(i < remaining ? "♥" : "♡", startX + i * (heartSize + gap), y);
+      }
+      ctx.restore();
+    }
+
+    function updateHud() {
+      scoreEl.textContent = `Punkte ${state.score}`;
+      accuracyEl.textContent = `Treffer ${formatAccuracy()}`;
+      hitsEl.textContent = `Welse ${state.hits}`;
+    }
+
+    function formatAccuracy() {
+      if (state.shotsFired === 0) return "0%";
+      return `${Math.round((state.hits / state.shotsFired) * 100)}%`;
+    }
+
+    function setLog(message) {
+      logEl.textContent = message;
+    }
+
+    function randomItem(items) {
+      return items[Math.floor(Math.random() * items.length)];
+    }
+
+    function clamp(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
+    function blip(frequency, duration) {
+      if (state.muted) return;
+      try {
+        audioContext ||= new AudioContext();
+        const osc = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        osc.frequency.value = frequency;
+        osc.type = "triangle";
+        gain.gain.value = 0.05;
+        gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioContext.destination);
+        osc.start();
+        osc.stop(audioContext.currentTime + duration);
+      } catch {
+        state.muted = true;
+      }
+    }
+
+    let lastFrame = performance.now();
+    function loop(now) {
+      const dt = Math.min(34, now - lastFrame);
+      lastFrame = now;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener("resize", resizeCanvas);
+    window.addEventListener("keydown", (event) => {
+      if (event.code === "ArrowLeft" || event.code === "KeyA") controls.left = true;
+      if (event.code === "ArrowRight" || event.code === "KeyD") controls.right = true;
+      if (event.code === "Space") {
+        controls.fire = true;
+        shoot();
+        event.preventDefault();
+      }
+      if (event.code === "KeyR") reload();
+      if (event.code === "KeyP") togglePause();
+    });
+    window.addEventListener("keyup", (event) => {
+      if (event.code === "ArrowLeft" || event.code === "KeyA") controls.left = false;
+      if (event.code === "ArrowRight" || event.code === "KeyD") controls.right = false;
+      if (event.code === "Space") controls.fire = false;
+    });
+
+    document.querySelectorAll("[data-hold]").forEach((button) => {
+      const key = button.dataset.hold;
+      const release = () => {
+        controls[key] = false;
+      };
+      button.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        controls[key] = true;
+        if (key === "fire") shoot();
+        button.setPointerCapture(event.pointerId);
+      });
+      button.addEventListener("pointerup", release);
+      button.addEventListener("pointercancel", release);
+      button.addEventListener("pointerleave", release);
+    });
+
+    document.querySelector("[data-tap='reload']").addEventListener("click", reload);
+    startButton.addEventListener("click", () => {
+      if (state.paused) togglePause();
+      else startGame();
+    });
+    muteButton.addEventListener("click", () => {
+      state.muted = !state.muted;
+      muteButton.textContent = state.muted ? "Ton an" : "Ton aus";
+      muteButton.setAttribute("aria-pressed", String(state.muted));
+    });
+
+    resizeCanvas();
+    resetGame();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
