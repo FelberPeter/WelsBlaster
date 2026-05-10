@@ -558,7 +558,7 @@
         y: height * (0.2 + Math.random() * 0.44),
         vx: fromLeft ? speed : -speed,
         wave: Math.random() * TAU,
-        radius: 34 * scale,
+        radius: 38 * scale,
         float: 0.34 + Math.random() * 0.3,
         value: 5 + Math.min(10, state.wave),
         t: 0,
@@ -719,54 +719,119 @@
         ctx.save();
         ctx.translate(fish.x, fish.y);
         ctx.scale(dir, 1);
+        const swim = Math.sin(fish.t * 0.009 + fish.wave);
+        const swimFast = Math.sin(fish.t * 0.018 + fish.wave);
+        ctx.rotate(swim * 0.035);
 
-        const body = ctx.createLinearGradient(-fish.radius, 0, fish.radius, 0);
-        body.addColorStop(0, "#06d6a0");
-        body.addColorStop(1, "#38bdf8");
+        const r = fish.radius;
+        const tailWag = swimFast * r * 0.18;
+        const finWag = Math.sin(fish.t * 0.012 + fish.wave + 1.4) * r * 0.08;
+        const whiskerWag = Math.sin(fish.t * 0.01 + fish.wave) * r * 0.1;
+        const body = ctx.createLinearGradient(-r * 1.55, -r * 0.52, r * 1.38, r * 0.54);
+        body.addColorStop(0, "#0b8f87");
+        body.addColorStop(0.45, "#18c7bb");
+        body.addColorStop(1, "#58d2e9");
         ctx.fillStyle = body;
         ctx.beginPath();
-        ctx.ellipse(0, 0, fish.radius * 1.35, fish.radius * 0.72, 0, 0, TAU);
+        ctx.moveTo(-r * 1.48, -r * 0.04);
+        ctx.bezierCurveTo(-r * 1.1, -r * 0.62, r * 0.24, -r * 0.82, r * 1.18, -r * 0.44);
+        ctx.bezierCurveTo(r * 1.62, -r * 0.26, r * 1.64, r * 0.38, r * 1.12, r * 0.58);
+        ctx.bezierCurveTo(r * 0.12, r * 0.96, -r * 1.16, r * 0.52, -r * 1.48, -r * 0.04);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "rgba(2, 48, 64, 0.36)";
+        ctx.lineWidth = Math.max(1.4, r * 0.035);
+        ctx.stroke();
+
+        const head = ctx.createRadialGradient(r * 0.92, 0, r * 0.1, r * 0.96, 0, r * 0.78);
+        head.addColorStop(0, "rgba(138, 245, 231, 0.55)");
+        head.addColorStop(1, "rgba(13, 126, 144, 0)");
+        ctx.fillStyle = head;
+        ctx.beginPath();
+        ctx.ellipse(r * 0.86, r * 0.04, r * 0.64, r * 0.52, 0.05, 0, TAU);
         ctx.fill();
 
-        ctx.fillStyle = "#118ab2";
+        const belly = ctx.createLinearGradient(-r * 0.15, r * 0.08, r * 1.1, r * 0.62);
+        belly.addColorStop(0, "rgba(196, 255, 235, 0.42)");
+        belly.addColorStop(1, "rgba(196, 255, 235, 0)");
+        ctx.fillStyle = belly;
         ctx.beginPath();
-        ctx.moveTo(-fish.radius * 1.05, 0);
-        ctx.lineTo(-fish.radius * 1.75, -fish.radius * 0.48);
-        ctx.lineTo(-fish.radius * 1.75, fish.radius * 0.48);
+        ctx.ellipse(r * 0.22, r * 0.25, r * 1.0, r * 0.28, -0.04, 0, TAU);
+        ctx.fill();
+
+        ctx.fillStyle = "#0b7295";
+        ctx.beginPath();
+        ctx.moveTo(-r * 1.34, -r * 0.02);
+        ctx.lineTo(-r * 1.9, -r * 0.5 + tailWag);
+        ctx.lineTo(-r * 1.72, -r * 0.04);
+        ctx.lineTo(-r * 1.9, r * 0.5 + tailWag);
         ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "rgba(2, 48, 64, 0.26)";
+        ctx.lineWidth = Math.max(1, r * 0.024);
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(4, 89, 108, 0.56)";
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.28, -r * 0.5);
+        ctx.quadraticCurveTo(r * 0.18, -r * 0.98 + finWag, r * 0.66, -r * 0.5);
+        ctx.quadraticCurveTo(r * 0.16, -r * 0.38, -r * 0.28, -r * 0.5);
+        ctx.fill();
+
+        ctx.fillStyle = "rgba(4, 89, 108, 0.46)";
+        ctx.beginPath();
+        ctx.moveTo(r * 0.06, r * 0.48);
+        ctx.quadraticCurveTo(r * 0.46, r * 0.94 + finWag, r * 0.9, r * 0.42);
+        ctx.quadraticCurveTo(r * 0.42, r * 0.34, r * 0.06, r * 0.48);
         ctx.fill();
 
         ctx.strokeStyle = "#f8e7c8";
-        ctx.lineWidth = Math.max(2, fish.radius * 0.06);
+        ctx.lineWidth = Math.max(2, r * 0.048);
+        ctx.lineCap = "round";
         ctx.beginPath();
-        ctx.moveTo(fish.radius * 1.05, 4);
-        ctx.quadraticCurveTo(fish.radius * 1.55, 18, fish.radius * 1.45, 33);
-        ctx.moveTo(fish.radius * 1.05, -1);
-        ctx.quadraticCurveTo(fish.radius * 1.55, -16, fish.radius * 1.45, -30);
+        ctx.moveTo(r * 1.18, r * 0.14);
+        ctx.quadraticCurveTo(r * 1.74, r * 0.38 + whiskerWag, r * 1.64, r * 0.78 + whiskerWag);
+        ctx.moveTo(r * 1.18, r * 0.02);
+        ctx.quadraticCurveTo(r * 1.78, -r * 0.22 + whiskerWag * 0.45, r * 1.62, -r * 0.64 + whiskerWag);
+        ctx.moveTo(r * 1.04, r * 0.08);
+        ctx.quadraticCurveTo(r * 1.48, -r * 0.03 - whiskerWag * 0.25, r * 1.82, r * 0.13 - whiskerWag * 0.35);
+        ctx.moveTo(r * 1.02, r * 0.2);
+        ctx.quadraticCurveTo(r * 1.45, r * 0.28 + whiskerWag * 0.25, r * 1.72, r * 0.52 + whiskerWag * 0.35);
         ctx.stroke();
 
         ctx.fillStyle = "#04111d";
         ctx.beginPath();
-        ctx.arc(fish.radius * 0.96, 5, fish.radius * 0.19, 0.1 * Math.PI, 0.9 * Math.PI);
+        ctx.ellipse(r * 1.08, r * 0.1, r * 0.25, r * 0.13, 0.08, 0.08 * Math.PI, 0.96 * Math.PI);
+        ctx.fill();
+
+        ctx.fillStyle = "rgba(4, 17, 29, 0.42)";
+        ctx.beginPath();
+        ctx.arc(r * 1.22, -r * 0.02, r * 0.035, 0, TAU);
+        ctx.arc(r * 1.22, r * 0.18, r * 0.03, 0, TAU);
         ctx.fill();
 
         ctx.fillStyle = "#fff";
         ctx.beginPath();
-        ctx.arc(fish.radius * 0.43, -fish.radius * 0.2, fish.radius * 0.16, 0, TAU);
+        ctx.arc(r * 0.66, -r * 0.22, r * 0.13, 0, TAU);
         ctx.fill();
         ctx.fillStyle = "#04111d";
         ctx.beginPath();
-        ctx.arc(fish.radius * 0.47, -fish.radius * 0.2, fish.radius * 0.07, 0, TAU);
+        ctx.arc(r * 0.7, -r * 0.22, r * 0.052, 0, TAU);
         ctx.fill();
 
-        ctx.fillStyle = "#ef476f";
+        ctx.strokeStyle = "rgba(236, 255, 248, 0.35)";
+        ctx.lineWidth = Math.max(1.2, r * 0.028);
         ctx.beginPath();
-        ctx.moveTo(-fish.radius * 0.24, -fish.radius * 0.62);
-        ctx.lineTo(fish.radius * 0.58, -fish.radius * 0.74);
-        ctx.lineTo(fish.radius * 0.42, -fish.radius * 0.24);
-        ctx.lineTo(-fish.radius * 0.3, -fish.radius * 0.14);
-        ctx.closePath();
-        ctx.fill();
+        ctx.moveTo(-r * 0.88, -r * 0.12);
+        ctx.quadraticCurveTo(-r * 0.18, -r * 0.32, r * 0.88, -r * 0.12);
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(2, 58, 70, 0.22)";
+        for (let i = 0; i < 4; i += 1) {
+          ctx.beginPath();
+          ctx.arc(-r * 0.48 + i * r * 0.28, -r * (0.18 + (i % 2) * 0.08), r * 0.035, 0, TAU);
+          ctx.fill();
+        }
 
         ctx.restore();
       });
